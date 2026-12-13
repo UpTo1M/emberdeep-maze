@@ -22,7 +22,7 @@ function tone(freq, dur, type, gain, slideTo) {
 export const sfx = {
   step() { tone(180 + Math.random() * 40, 0.05, 'triangle', 0.04); },
   bump() { tone(90, 0.08, 'square', 0.05, 60); },
-  coin() { tone(880, 0.09, 'sine', 0.12); setTimeout(() => tone(1320, 0.14, 'sine', 0.1), 60); },
+  coin(mult = 1) { const base = 880 * (1 + (mult - 1) * 0.12); tone(base, 0.09, 'sine', 0.12); setTimeout(() => tone(base * 1.5, 0.14, 'sine', 0.1), 60); },
   torch() { tone(300, 0.3, 'sawtooth', 0.05, 900); },
   key() { [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine', 0.12), i * 90)); },
   gate() { tone(140, 0.5, 'sawtooth', 0.08, 70); },

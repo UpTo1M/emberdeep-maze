@@ -31,13 +31,21 @@ export function setupShots(state, shot, api) {
   } else if (shot === 'play') {
     api.confirm();
     // Explore toward the key for a while: fog lifts, minimap fills, coins tick.
-    walkTo(state, state.maze.keyCell, api.step, 26);
-    tick(state, 12);
+    walkTo(state, state.maze.keyCell, api.step, 22);
+    // Finish by chaining two idols so the frame catches a live ×2 combo + popup.
+    for (let grab = 0; grab < 2; grab += 1) {
+      const here = state.maze.at(state.player.x, state.player.y);
+      const coins = state.maze.cells.filter((c) => c.item === 'coin');
+      coins.sort((a, b) => findPath(state.maze, here, a).length - findPath(state.maze, here, b).length);
+      if (!coins.length) break;
+      walkTo(state, coins[0], api.step, 40);
+    }
+    tick(state, 0.4);
   } else if (shot === 'key') {
     api.confirm();
     walkTo(state, state.maze.keyCell, api.step, 400);
-    walkTo(state, state.maze.exit, api.step, 14);
-    tick(state, 6);
+    walkTo(state, state.maze.exit, api.step, 10);
+    tick(state, 0.6);
   } else if (shot === 'end') {
     api.confirm();
     walkTo(state, state.maze.keyCell, api.step, 400);

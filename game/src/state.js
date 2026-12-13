@@ -10,6 +10,8 @@ export function newGame(seed) {
     maze: null, player: { x: 0, y: 0 }, explored: new Set(), trail: [],
     timeLeft: 0, steps: 0, coins: 0, hasKey: false, torchUntil: 0, elapsed: 0,
     message: '', messageUntil: 0, lastMoveAt: -1, finishedAt: 0,
+    combo: 0, comboUntil: 0, bestCombo: 0, popups: [], facing: 1,
+    stars: 0, clearBonus: 0, timeBonus: 0,
   };
   loadLevel(state, 0);
   return state;
@@ -28,6 +30,11 @@ export function loadLevel(state, index) {
   state.hasKey = false;
   state.torchUntil = 0;
   state.elapsed = 0;
+  state.combo = 0;
+  state.comboUntil = 0;
+  state.popups = [];
+  state.facing = 1;
+  state.stars = 0;
   reveal(state);
   say(state, `${level.name} — find the ember key, then the glowing gate.`);
 }
@@ -35,6 +42,22 @@ export function loadLevel(state, index) {
 export function say(state, text) {
   state.message = text;
   state.messageUntil = state.elapsed + 4;
+}
+
+/** Floating score text that rises from a cell and fades (rendered by render.js). */
+export function popup(state, x, y, text, color, life = 1.6) {
+  state.popups.push({ x, y, text, color, at: state.elapsed, life });
+  if (state.popups.length > 8) state.popups.shift();
+}
+
+/** The cell the quest arrow points at: the key first, then the exit gate. */
+export function objective(state) {
+  return state.hasKey ? state.maze.exit : state.maze.keyCell;
+}
+
+/** Current idol multiplier while a combo chain is alive (1 when cold). */
+export function comboMultiplier(state) {
+  return state.elapsed < state.comboUntil ? Math.min(Math.max(state.combo, 1), SCORE.comboMax) : 1;
 }
 
 export function sightRadius(state) {
@@ -63,6 +86,7 @@ export function tryMove(state, dirIndex) {
   const next = state.maze.at(state.player.x + dir.dx, state.player.y + dir.dy);
   if (!next) return 'bump';
   state.lastMoveAt = state.elapsed;
+  state.facing = dirIndex;
   state.player = { x: next.x, y: next.y };
   state.steps += 1;
   state.totalSteps += 1;
@@ -72,23 +96,41 @@ export function tryMove(state, dirIndex) {
 
   if (next.item === 'coin') {
     next.item = null; state.coins += 1; state.totalCoins += 1;
-    state.score += SCORE.coin; say(state, `Gold idol +${SCORE.coin}`);
+    // Combo chain: idols grabbed within the window multiply the payout.
+    state.combo = state.elapsed < state.comboUntil ? state.combo + 1 : 1;
+    state.comboUntil = state.elapsed + SCORE.comboWindow;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    const mult = comboMultiplier(state);
+    const gain = SCORE.coin * mult;
+    state.score += gain;
+    popup(state, next.x, next.y, mult > 1 ? `+${gain}  ×${mult} COMBO` : `+${gain}`, '#ffd94d');
+    say(state, mult > 1 ? `Gold idol +${gain} — combo ×${mult}!` : `Gold idol +${gain}`);
     return 'coin';
   }
   if (next.item === 'torch') {
     next.item = null; state.torchUntil = state.elapsed + 20;
-    state.score += SCORE.torch; say(state, 'Torch lit — sight widened for 20s.');
+    state.score += SCORE.torch;
+    popup(state, next.x, next.y, `+${SCORE.torch} SIGHT!`, '#3fe0c5');
+    say(state, 'Torch lit — sight widened for 20s.');
     return 'torch';
   }
   if (next.item === 'key') {
     next.item = null; state.hasKey = true;
-    state.score += SCORE.key; say(state, 'Ember key claimed! The exit gate can open now.');
+    state.score += SCORE.key;
+    popup(state, next.x, next.y, `🗝 +${SCORE.key} KEY!`, '#ffd94d', 2.4);
+    say(state, 'Ember key claimed! The exit gate can open now.');
     return 'key';
   }
   if (next.item === 'exit') {
     if (!state.hasKey) { say(state, 'The gate is sealed — it needs the ember key.'); return 'locked'; }
-    const bonus = SCORE.levelClear + Math.round(state.timeLeft) * SCORE.timeBonusPerSecond;
-    state.score += bonus;
+    const level = LEVELS[state.levelIndex];
+    state.timeBonus = Math.round(state.timeLeft) * SCORE.timeBonusPerSecond;
+    state.clearBonus = SCORE.levelClear + state.timeBonus;
+    state.score += state.clearBonus;
+    // Star rating: one for escaping, one for speed, one for idol hunting.
+    state.stars = 1
+      + (state.timeLeft >= level.time * 0.35 ? 1 : 0)
+      + (state.coins >= Math.ceil(level.coins / 2) ? 1 : 0);
     state.finishedAt = state.elapsed;
     state.screen = state.levelIndex >= LEVELS.length - 1 ? SCREEN.VICTORY : SCREEN.CLEAR;
     return 'clear';
@@ -100,6 +142,8 @@ export function tick(state, dt) {
   if (state.screen !== SCREEN.PLAY) return null;
   state.elapsed += dt;
   state.timeLeft -= dt;
+  if (state.elapsed >= state.comboUntil) state.combo = 0;
+  state.popups = state.popups.filter((p) => state.elapsed - p.at < p.life);
   if (state.timeLeft <= 0) {
     state.timeLeft = 0;
     state.screen = SCREEN.OVER;

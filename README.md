@@ -16,9 +16,15 @@ fills in as you walk, and every run is timed and step-counted.
   before the timer runs out.
 - **Move:** WASD / arrow keys, or click a neighbouring cell.
 - **Gold idols** 🪙 add score; **torches** widen your sight for 20 seconds.
+- **Combo:** grab idols in quick succession to multiply payouts up to ×5 —
+  the combo meter and floating score popups track your chain live.
+- A **quest arrow** orbits your explorer pointing at the key, then the gate;
+  the panel counts the exact steps remaining, and your **footprint trail**
+  is drawn on the minimap as it fills in.
 - **H** summons a hint wisp toward your current objective, **P** pauses,
   **R** restarts the depth, **Enter** confirms menus.
 - Score rewards speed and idols, and docks a point per step — efficient routes win.
+  Each depth ends with a **star rating** (escape, speed, idol hunting) and confetti.
 
 ## Run it
 

@@ -31,7 +31,7 @@ function step(dir) {
   const result = tryMove(state, dir);
   if (result === 'moved') sfx.step();
   else if (result === 'bump') sfx.bump();
-  else if (result === 'coin') sfx.coin();
+  else if (result === 'coin') sfx.coin(Math.min(Math.max(state.combo, 1), 5));
   else if (result === 'torch') sfx.torch();
   else if (result === 'key') { sfx.key(); announce('Ember key claimed. Head for the exit gate.'); }
   else if (result === 'locked') sfx.gate();
